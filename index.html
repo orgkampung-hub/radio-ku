@@ -3,96 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Radio MY Pro</title>
-    <link rel="manifest" href="manifest.json">
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <title>Radio MY Hybrid</title>
     <style>
-        :root { --bg: #0f172a; --accent: #38bdf8; --card: #1e293b; }
-        body { font-family: 'Inter', sans-serif; background: var(--bg); color: white; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
-        .container { background: var(--card); padding: 2rem; border-radius: 24px; width: 320px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid #334155; }
-        h2 { color: var(--accent); margin-bottom: 1.5rem; font-size: 1.5rem; }
-        select { width: 100%; padding: 12px; border-radius: 12px; background: #0f172a; color: white; border: 1px solid var(--accent); margin-bottom: 2rem; outline: none; appearance: none; cursor: pointer; }
-        .play-btn { background: var(--accent); color: #0f172a; border: none; width: 80px; height: 80px; border-radius: 50%; font-size: 2rem; cursor: pointer; transition: all 0.3s; box-shadow: 0 0 20px rgba(56, 189, 248, 0.4); }
-        .play-btn:active { transform: scale(0.9); }
-        .status-box { margin-top: 1.5rem; font-size: 0.85rem; min-height: 40px; color: #94a3b8; line-height: 1.4; }
+        body { font-family: sans-serif; background: #121212; color: white; text-align: center; margin: 0; padding: 20px; }
+        .card { background: #1e1e1e; padding: 20px; border-radius: 20px; border: 1px solid #333; }
+        select { width: 100%; padding: 12px; border-radius: 10px; margin-bottom: 20px; background: #252525; color: white; border: 1px solid #00ff88; }
+        .btn { background: #00ff88; color: black; border: none; padding: 15px 30px; border-radius: 30px; font-weight: bold; width: 100%; }
+        /* Sembunyikan iframe supaya tak nampak web asal */
+        #radioFrame { width: 1px; height: 1px; visibility: hidden; position: absolute; }
+        .status { margin-top: 15px; font-size: 14px; color: #888; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h2>MY RADIO</h2>
-    <select id="station">
-        <optgroup label="Sangat Stabil">
-            <option value="https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3">Suria FM</option>
-            <option value="https://dengar.molekfm.audio/molekfm.mp3">Molek FM</option>
-            <option value="https://dengar.hotfm.audio/hotfm.mp3">Hot FM</option>
-        </optgroup>
-        <optgroup label="RTM & Astro">
-            <option value="https://rtm-live.glueapi.io/radio/kelantanfm/playlist.m3u8">Kelantan FM</option>
-            <option value="https://rtm-live.glueapi.io/radio/klfm/playlist.m3u8">KL FM</option>
-            <option value="https://st01.syok.my/hls/sinar_my.m3u8">Sinar FM</option>
-        </optgroup>
+<div class="card">
+    <h2>RADIO MY HYBRID</h2>
+    <select id="radioSelect">
+        <option value="https://www.suria.my/player/">Suria FM</option>
+        <option value="https://dengar.molekfm.audio/">Molek FM</option>
+        <option value="https://dengar.hotfm.audio/">Hot FM</option>
+        <option value="https://rtmklik.rtm.gov.my/radio/kelantanfm">Kelantan FM</option>
     </select>
     
-    <button id="playBtn" class="play-btn">▶</button>
-    
-    <div id="status" class="status-box">Sedia untuk beraksi</div>
+    <button class="btn" onclick="toggleRadio()">PLAY / STOP</button>
+    <div id="status" class="status">Sedia</div>
 </div>
 
+<iframe id="radioFrame" src="" allow="autoplay"></iframe>
+
 <script>
-    const audio = new Audio();
-    const playBtn = document.getElementById('playBtn');
-    const station = document.getElementById('station');
-    const status = document.getElementById('status');
-    let hls = new Hls();
     let isPlaying = false;
+    const frame = document.getElementById('radioFrame');
+    const select = document.getElementById('radioSelect');
+    const status = document.getElementById('status');
 
-    function play() {
-        const url = station.value;
-        const name = station.options[station.selectedIndex].text;
-        status.innerText = "Menyambung ke " + name + "...";
-
-        if (url.includes('.m3u8')) {
-            if (Hls.isSupported()) {
-                hls.destroy();
-                hls = new Hls();
-                hls.loadSource(url);
-                hls.attachMedia(audio);
-                hls.on(Hls.Events.MANIFEST_PARSED, () => audio.play());
-            } else if (audio.canPlayType('application/vnd.apple.mpegurl')) {
-                audio.src = url;
-                audio.play();
-            }
+    function toggleRadio() {
+        if (!isPlaying) {
+            const url = select.value;
+            frame.src = url; // Load terus website radio tu
+            status.innerText = "Connecting to " + select.options[select.selectedIndex].text + "...";
+            isPlaying = true;
+            status.innerText = "Sedang dimainkan (via Web Container)";
         } else {
-            audio.src = url;
-            audio.play();
+            frame.src = ""; // Kosongkan iframe untuk stop audio
+            status.innerText = "Diberhentikan";
+            isPlaying = false;
         }
-
-        playBtn.innerText = "⏸";
-        isPlaying = true;
-        status.innerText = "Sedang dimainkan: " + name;
-
-        if ('mediaSession' in navigator) {
-            navigator.mediaSession.metadata = new MediaMetadata({
-                title: name,
-                artist: 'Radio PWA Malaysia'
-            });
-        }
-    }
-
-    function stop() {
-        audio.pause();
-        playBtn.innerText = "▶";
-        isPlaying = false;
-        status.innerText = "Diberhentikan";
-    }
-
-    playBtn.onclick = () => isPlaying ? stop() : play();
-    station.onchange = () => { if(isPlaying) play(); };
-
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js');
     }
 </script>
+
 </body>
 </html>
